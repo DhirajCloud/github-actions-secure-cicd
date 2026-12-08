@@ -1,0 +1,48 @@
+
+stages:
+  - test
+  - security
+
+# Python unit tests across multiple versions
+python-tests:
+  stage: test
+  image: "python:${PYTHON_VERSION}"
+  parallel:
+    matrix:
+      - PYTHON_VERSION: ["3.10", "3.11", "3.12"]
+  script:
+    - python --version
+    - python -m unittest discover -s python-app -p "test_*.py" -v
+
+# Node.js unit tests across multiple versions
+node-tests:
+  stage: test
+  image: "node:${NODE_VERSION}"
+  parallel:
+    matrix:
+      - NODE_VERSION: ["22", "24"]
+  script:
+    - node --version
+    - cd node-app
+    - npm test
+
+# Validate secrets configured in GitLab CI/CD settings
+secret-validation:
+  stage: security
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  script:
+    - |
+      if [ -z "${API_KEY:-}" ]; then
+        echo "API_KEY is missing"
+        exit 1
+      fi
+
+      if [ -z "${CLOUD_PROD_TOKEN:-}" ]; then
+        echo "CLOUD_PROD_TOKEN is missing"
+        exit 1
+      fi
+
+      echo "API_KEY securely injected"
+      echo "CLOUD_PROD_TOKEN securely injected"
+      echo "Secret validation successful"
