@@ -1,0 +1,86 @@
+
+name: Modern CI/CD - GitHub Actions
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  matrix-build:
+    name: Python ${{ matrix.python-version }} / Node.js ${{ matrix.node-version }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+        node-version: ["22", "24"]
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Display Runtime Versions
+        run: |
+          python --version
+          node --version
+          npm --version
+
+      - name: Install Python Dependencies
+        run: python -m pip install --upgrade pip
+
+      - name: Run Python Unit Tests
+        run: python -m unittest discover -s python-app -p "test_*.py" -v
+
+      - name: Run Node.js Unit Tests
+        working-directory: node-app
+        run: npm test
+
+      - name: Matrix Build Summary
+        run: echo "Python and Node.js tests completed successfully"
+
+  secure-secrets:
+    name: Secure Secrets Validation
+    runs-on: ubuntu-latest
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    environment: production
+
+    steps:
+      - name: Validate Encrypted Secrets
+        env:
+          API_KEY: ${{ secrets.API_KEY }}
+          CLOUD_PROD_TOKEN: ${{ secrets.CLOUD_PROD_TOKEN }}
+        shell: bash
+        run: |
+          set -e
+
+          if [[ -z "$API_KEY" ]]; then
+            echo "API_KEY is missing"
+            exit 1
+          fi
+
+          if [[ -z "$CLOUD_PROD_TOKEN" ]]; then
+            echo "CLOUD_PROD_TOKEN is missing"
+            exit 1
+          fi
+
+          echo "API_KEY securely injected"
+          echo "CLOUD_PROD_TOKEN securely injected"
+          echo "Secret validation successful"

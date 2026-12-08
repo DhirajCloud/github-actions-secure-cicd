@@ -1,0 +1,9 @@
+
+{
+  "name": "secure-cicd-node-app",
+  "version": "1.0.0",
+  "description": "Node.js application for GitHub Actions CI/CD assignment",
+  "scripts": {
+    "test": "node --test test_app.js"
+  }
+}
